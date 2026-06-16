@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MACROX • Institutional Macro Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --gold: #f59e0b;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .terminal-bg {
+            background: linear-gradient(180deg, #0a0a0a 0%, #111111 100%);
+        }
+
+        .glass {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(12px);
+        }
+
+        .data-row {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .data-row:hover {
+            transform: translateX(4px);
+            background-color: rgba(245, 158, 11, 0.1);
+        }
+
+        .severity-bar {
+            height: 6px;
+            background: linear-gradient(90deg, #ef4444, #eab308, #22c55e);
+            border-radius: 9999px;
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #f59e0b;
+            color: #f59e0b;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 terminal-bg min-h-screen">
+    <div class="max-w-7xl mx-auto">
+        <!-- HEADER -->
+        <header class="border-b border-zinc-800 bg-black/80 backdrop-blur-md sticky top-0 z-50">
+            <div class="px-8 py-5 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <div class="w-9 h-9 bg-amber-500 rounded-2xl flex items-center justify-center text-black font-bold text-2xl title-font">M</div>
+                    <div>
+                        <span class="text-3xl font-semibold title-font tracking-tighter">MACROX</span>
+                        <span class="text-xs text-amber-400 block -mt-1 pl-0.5">INSTITUTIONAL MACRO TERMINAL</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-x-8 text-sm">
+                    <div onclick="switchTab(0)" class="tab cursor-pointer tab-active px-5 py-2 flex items-center gap-x-2" id="tab-0">
+                        <i class="fa-solid fa-keyboard"></i>
+                        <span>INPUT</span>
+                    </div>
+                    <div onclick="switchTab(1)" class="tab cursor-pointer px-5 py-2 flex items-center gap-x-2" id="tab-1">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>LIVE ANALYSIS</span>
+                    </div>
+                    <div onclick="switchTab(2)" class="tab cursor-pointer px-5 py-2 flex items-center gap-x-2" id="tab-2">
+                        <i class="fa-solid fa-dice"></i>
+                        <span>SCENARIOS</span>
+                    </div>
+                    <div onclick="switchTab(3)" class="tab cursor-pointer px-5 py-2 flex items-center gap-x-2" id="tab-3">
+                        <i class="fa-solid fa-users"></i>
+                        <span>COT + POS</span>
+                    </div>
+                    <div onclick="switchTab(4)" class="tab cursor-pointer px-5 py-2 flex items-center gap-x-2" id="tab-4">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>HISTORY</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-4">
+                    <button onclick="resetAll()" 
+                            class="px-4 py-2 text-xs font-mono border border-zinc-700 hover:border-red-500 hover:text-red-400 transition-colors rounded-xl flex items-center gap-x-2">
+                        <i class="fa-solid fa-trash"></i>
+                        <span>RESET</span>
+                    </button>
+                    <div class="text-xs font-mono text-emerald-400 bg-emerald-950 px-3 py-1.5 rounded-2xl border border-emerald-900">
+                        LIVE • 16 JUN 2026
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex h-[calc(100vh-73px)]">
+            <!-- MAIN CONTENT -->
+            <div class="flex-1 overflow-auto p-8" id="main-content">
+                <!-- TAB 0: INPUT -->
+                <div id="panel-0" class="tab-panel">
+                    <div class="flex justify-between items-end mb-8">
+                        <div>
+                            <h1 class="text-4xl title-font tracking-tighter">Economic Data Input</h1>
+                            <p class="text-zinc-400">Enter latest release data. Analysis updates live.</p>
+                        </div>
+                        <select id="event-select" onchange="loadEventInputs()" 
+                                class="bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-3 text-sm focus:outline-none focus:border-amber-400">
+                            <option value="NFP">NFP + Unemployment</option>
+                            <option value="CPI">CPI (Headline + Core)</option>
+                            <option value="PPI">PPI</option>
+                            <option value="FOMC">FOMC Decision</option>
+                            <option value="GDP">GDP QoQ</option>
+                            <option value="PMI">ISM PMI (Mfg + Services)</option>
+                            <option value="Claims">Jobless Claims</option>
+                            <!-- more options abbreviated for space -->
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-6" id="input-form">
+                        <!-- Dynamic form populated by JS -->
+                    </div>
+
+                    <div class="mt-10 flex gap-4">
+                        <button onclick="runAnalysis()" 
+                                class="flex-1 bg-amber-500 hover:bg-amber-600 transition-all text-black font-semibold py-6 rounded-3xl text-xl flex items-center justify-center gap-x-3 shadow-xl shadow-amber-500/30">
+                            <i class="fa-solid fa-bolt"></i>
+                            RUN FULL ANALYSIS
+                        </button>
+                        <button onclick="saveToHistory()" 
+                                class="px-8 border border-zinc-700 hover:border-amber-400 transition-colors rounded-3xl text-sm font-medium">
+                            SAVE TO LOG
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 1: LIVE ANALYSIS -->
+                <div id="panel-1" class="tab-panel hidden">
+                    <div class="mb-8">
+                        <div id="headline" class="text-5xl font-bold title-font leading-none mb-2"></div>
+                        <div id="surprise-score" class="flex items-center gap-x-4 text-2xl"></div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-6">
+                        <!-- CROSS ASSET MATRIX -->
+                        <div class="col-span-12 lg:col-span-7 glass border border-zinc-800 rounded-3xl p-8">
+                            <h2 class="uppercase text-xs tracking-[2px] text-amber-400 mb-6">CROSS-ASSET IMPACT MATRIX</h2>
+                            <div id="impact-matrix" class="grid grid-cols-5 gap-3 text-sm"></div>
+                        </div>
+
+                        <!-- RATE CUT ENGINE -->
+                        <div class="col-span-12 lg:col-span-5 glass border border-zinc-800 rounded-3xl p-8">
+                            <h2 class="uppercase text-xs tracking-[2px] text-amber-400 mb-6">FED RATE CUT PROBABILITIES</h2>
+                            <div id="rate-prob" class="space-y-8"></div>
+                        </div>
+
+                        <!-- NARRATIVE -->
+                        <div class="col-span-12 glass border border-zinc-800 rounded-3xl p-8">
+                            <h2 class="uppercase text-xs tracking-[2px] text-amber-400 mb-4">MACRO NARRATIVE</h2>
+                            <div id="narrative" class="prose prose-invert text-zinc-300 leading-relaxed"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: SCENARIO PLANNER -->
+                <div id="panel-2" class="tab-panel hidden">
+                    <h1 class="text-3xl title-font mb-8">Pre-Release Scenario Planner</h1>
+                    <div class="glass border border-zinc-800 rounded-3xl p-8">
+                        <div class="flex gap-6">
+                            <div class="flex-1">
+                                <label class="block text-xs uppercase mb-3">Upcoming Event</label>
+                                <select id="scenario-event" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-4">
+                                    <option>NFP Tomorrow</option>
+                                    <option>CPI Next Week</option>
+                                </select>
+                            </div>
+                            <button onclick="generateScenarios()" 
+                                    class="mt-7 px-10 bg-white/10 hover:bg-white/20 transition-colors rounded-2xl">GENERATE 5 SCENARIOS</button>
+                        </div>
+                        
+                        <div id="scenarios-container" class="mt-10 grid grid-cols-5 gap-4"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: COT & POSITIONING -->
+                <div id="panel-3" class="tab-panel hidden">
+                    <h1 class="text-3xl title-font mb-6">COT &amp; Sentiment Positioning</h1>
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="glass border border-zinc-800 rounded-3xl p-8">
+                            <h3 class="text-lg mb-6">Commitment of Traders (Manual Input)</h3>
+                            <div class="space-y-6" id="cot-inputs">
+                                <!-- JS populated -->
+                            </div>
+                        </div>
+                        <div class="glass border border-zinc-800 rounded-3xl p-8">
+                            <h3 class="text-lg mb-6">Retail Sentiment &amp; VIX</h3>
+                            <div class="space-y-8">
+                                <div>
+                                    <label class="text-xs block mb-2">GOLD Retail Long %</label>
+                                    <input type="range" min="0" max="100" value="52" id="gold-sentiment" 
+                                           oninput="updateSentiment(this)" class="w-full accent-amber-400">
+                                    <div class="flex justify-between text-xs text-zinc-400">
+                                        <span>BEARISH</span><span id="gold-sent-val">52%</span><span>BULLISH</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-xs block mb-2">VIX Level</label>
+                                    <input type="number" id="vix-input" value="18.4" 
+                                           class="bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-3 w-32 text-center">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: HISTORY -->
+                <div id="panel-4" class="tab-panel hidden">
+                    <h1 class="text-3xl title-font mb-6">Analysis History</h1>
+                    <div id="history-log" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDEBAR -->
+            <div class="w-96 border-l border-zinc-800 bg-zinc-950 overflow-auto">
+                <div class="p-6">
+                    <div class="glass border border-zinc-700 rounded-3xl p-6 mb-6">
+                        <div class="flex items-center justify-between text-xs uppercase mb-4">
+                            <span class="text-emerald-400">CURRENT REGIME</span>
+                        </div>
+                        <div id="risk-regime" class="text-3xl font-semibold title-font">Risk-On • Neutral</div>
+                        <div class="h-2 bg-gradient-to-r from-red-500 via-yellow-400 to-emerald-500 rounded-full mt-6"></div>
+                    </div>
+
+                    <div class="mb-8">
+                        <h4 class="text-xs uppercase tracking-widest mb-4 text-zinc-500">QUICK GEO OVERLAY</h4>
+                        <div class="space-y-3" id="geo-overlay">
+                            <!-- JS populated -->
+                        </div>
+                    </div>
+
+                    <button onclick="copyTelegramMessage()" 
+                            class="w-full py-6 bg-gradient-to-r from-zinc-800 to-zinc-900 hover:from-amber-500 hover:to-yellow-600 transition-all rounded-3xl text-lg font-medium flex items-center justify-center gap-x-3">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        COPY TELEGRAM BRIEF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELEGRAM MODAL -->
+    <div id="telegram-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-[100]">
+        <div class="max-w-md w-full mx-4 bg-zinc-900 rounded-3xl p-8 border border-amber-400/30">
+            <h3 class="text-xl mb-6">Ready to Share</h3>
+            <pre id="telegram-text" class="font-mono text-sm bg-black p-6 rounded-2xl text-emerald-300 whitespace-pre-wrap leading-relaxed overflow-auto max-h-96"></pre>
+            <div class="flex gap-4 mt-8">
+                <button onclick="closeModal()" 
+                        class="flex-1 py-4 border border-zinc-700 rounded-2xl">CLOSE</button>
+                <button onclick="copyToClipboard()" 
+                        class="flex-1 py-4 bg-amber-500 text-black rounded-2xl">COPY TO CLIPBOARD</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initTailwind() {
+            // Already loaded via CDN
+        }
+
+        // STATE
+        let currentEvent = "NFP";
+        let currentAnalysis = null;
+        let history = [];
+
+        const eventConfigs = {
+            "NFP": {
+                name: "Non-Farm Payrolls",
+                fields: ["actual", "forecast", "previous", "unemp", "unemp_prev", "ahe_mom"],
+                thresholds: { bigMiss: -110, miss: -45, beat: 45, bigBeat: 110 } // in '000s
+            },
+            "CPI": {
+                name: "CPI YoY",
+                fields: ["actual", "forecast", "previous"],
+                thresholds: { bigMiss: -0.4, miss: -0.15, beat: 0.15, bigBeat: 0.4 }
+            }
+            // Add more in real implementation
+        };
+
+        // Cross asset impact templates
+        const impactTemplates = {
+            "NFP": {
+                strongBeat: {
+                    "Gold": {dir: "↓", mag: "Strong", reason: "Stronger labor data → higher rate expectations → real yields up"},
+                    "DXY": {dir: "↑", mag: "Strong", reason: ""},
+                    "NASDAQ": {dir: "↑", mag: "Moderate", reason: ""},
+                    "US10Y": {dir: "↑", mag: "Strong", reason: ""},
+                },
+                bigMiss: {
+                    "Gold": {dir: "↑", mag: "Strong", reason: "Weaker data fuels rate cut expectations"},
+                    "DXY": {dir: "↓", mag: "Strong", reason: ""},
+                    "NASDAQ": {dir: "↑", mag: "Moderate", reason: "Lower yields support equities"},
+                }
+            }
+            // Extend for all events
+        };
+
+        function switchTab(n) {
+            document.querySelectorAll('.tab').forEach((t, i) => {
+                t.classList.toggle('tab-active', i === n);
+            });
+            document.querySelectorAll('.tab-panel').forEach((p, i) => {
+                p.classList.toggle('hidden', i !== n);
+            });
+        }
+
+        function loadEventInputs() {
+            currentEvent = document.getElementById('event-select').value;
+            const container = document.getElementById('input-form');
+            container.innerHTML = `
+                <div class="col-span-12 lg:col-span-4">
+                    <div class="glass border border-zinc-700 rounded-3xl p-8">
+                        <h3 class="font-semibold mb-6 flex items-center gap-x-3">
+                            <span class="text-amber-400">${eventConfigs[currentEvent] ? eventConfigs[currentEvent].name : currentEvent}</span>
+                        </h3>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1.5">ACTUAL</label>
+                                <input id="actual-val" type="number" step="0.01" value="215" 
+                                       class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-2xl px-5 py-5 text-3xl font-mono text-center">
+                            </div>
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs text-zinc-400 mb-1.5">FORECAST</label>
+                                    <input id="forecast-val" type="number" step="0.01" value="180" 
+                                           class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-2xl px-5 py-5 text-xl font-mono text-center">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-zinc-400 mb-1.5">PREVIOUS</label>
+                                    <input id="prev-val" type="number" step="0.01" value="175" 
+                                           class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-2xl px-5 py-5 text-xl font-mono text-center">
+                                </div>
+                            </div>
+                            ${currentEvent === "NFP" ? `
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1.5">UNEMPLOYMENT RATE %</label>
+                                <input id="unemp-val" type="number" step="0.1" value="4.1" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-2xl px-5 py-4">
+                            </div>` : ''}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-span-12 lg:col-span-8">
+                    <div class="glass border border-zinc-700 rounded-3xl p-8 h-full">
+                        <h3 class="font-semibold mb-4">Additional Context</h3>
+                        <textarea id="notes" rows="6" placeholder="Any qualitative notes, revisions, etc..." 
+                                  class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-3xl p-6 text-sm"></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        function calculateSurprise(actual, forecast, thresholds) {
+            const diff = actual - forecast;
+            let tier = "IN-LINE";
+            let score = 0;
+            
+            if (diff <= thresholds.bigMiss) {
+                tier = "BIG MISS";
+                score = -85;
+            } else if (diff <= thresholds.miss) {
+                tier = "SOFT MISS";
+                score = -45;
+            } else if (diff >= thresholds.bigBeat) {
+                tier = "BIG BEAT";
+                score = 85;
+            } else if (diff >= thresholds.beat) {
+                tier = "SOFT BEAT";
+                score = 45;
+            }
+            
+            return { tier, score, diff };
+        }
+
+        function generateImpactMatrix(surpriseTier, event) {
+            const container = document.getElementById('impact-matrix');
+            container.innerHTML = '';
+            
+            const assets = [
+                {name: "Gold", icon: "🪙"},
+                {name: "DXY", icon: "💵"},
+                {name: "EURUSD", icon: "🇪🇺"},
+                {name: "NASDAQ", icon: "📈"},
+                {name: "US10Y", icon: "📉"}
+            ];
+            
+            assets.forEach(asset => {
+                let impact = {dir: "→", mag: "Mild", color: "text-zinc-400"};
+                
+                if (surpriseTier.includes("BEAT")) {
+                    if (asset.name === "Gold") impact = {dir: "↓", mag: "Strong", color: "text-red-400"};
+                    if (asset.name === "DXY") impact = {dir: "↑", mag: "Strong", color: "text-emerald-400"};
+                } else if (surpriseTier.includes("MISS")) {
+                    if (asset.name === "Gold") impact = {dir: "↑", mag: "Strong", color: "text-emerald-400"};
+                    if (asset.name === "DXY") impact = {dir: "↓", mag: "Strong", color: "text-red-400"};
+                }
+                
+                const div = document.createElement('div');
+                div.className = "bg-zinc-900 rounded-2xl p-4 border border-zinc-800";
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="text-xl">${asset.icon} ${asset.name}</div>
+                            <div class="${impact.color} text-4xl font-mono">${impact.dir}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs uppercase">${impact.mag}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function runAnalysis() {
+            const actual = parseFloat(document.getElementById('actual-val').value) || 0;
+            const forecast = parseFloat(document.getElementById('forecast-val').value) || 0;
+            
+            const config = eventConfigs[currentEvent] || eventConfigs["NFP"];
+            const surprise = calculateSurprise(actual, forecast, config.thresholds);
+            
+            currentAnalysis = {
+                event: config.name,
+                actual,
+                forecast,
+                surpriseTier: surprise.tier,
+                surpriseScore: surprise.score,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            
+            // Populate Live Analysis
+            document.getElementById('headline').innerHTML = `
+                ${config.name} <span class="text-3xl text-zinc-400 font-normal">• ${currentAnalysis.timestamp}</span>
+            `;
+            
+            const scoreHTML = `
+                <div class="flex items-center gap-x-6">
+                    <div class="px-8 py-3 rounded-3xl ${surprise.score > 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'} text-5xl font-mono font-bold">
+                        ${surprise.score > 0 ? '+' : ''}${surprise.score}
+                    </div>
+                    <div>
+                        <div class="uppercase text-xs tracking-widest">${surprise.tier}</div>
+                        <div class="text-2xl text-zinc-400">${actual} vs ${forecast} (dev: ${(actual-forecast).toFixed(1)})</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('surprise-score').innerHTML = scoreHTML;
+            
+            generateImpactMatrix(surprise.tier, currentEvent);
+            
+            // Narrative
+            document.getElementById('narrative').innerHTML = `
+                <p class="text-lg">The ${config.name} release came in <span class="${surprise.score > 0 ? 'text-emerald-400' : 'text-red-400'} font-semibold">${surprise.tier.toLowerCase()}</span> of expectations. This strengthens the case for ${surprise.score > 0 ? 'tighter policy' : 'more accommodative Fed path'} in the near term.</p>
+                <p class="mt-4 text-zinc-400">Transmission to markets is expected to be pronounced given current positioning and rate cut pricing.</p>
+            `;
+            
+            // Switch to analysis tab
+            switchTab(1);
+        }
+
+        function generateScenarios() {
+            const container = document.getElementById('scenarios-container');
+            container.innerHTML = '';
+            
+            const scenarios = [
+                {tier: "BIG MISS", prob: "15%", color: "red"},
+                {tier: "SOFT MISS", prob: "25%", color: "orange"},
+                {tier: "IN LINE", prob: "30%", color: "yellow"},
+                {tier: "SOFT BEAT", prob: "20%", color: "emerald"},
+                {tier: "BIG BEAT", prob: "10%", color: "green"}
+            ];
+            
+            scenarios.forEach(sc => {
+                const el = document.createElement('div');
+                el.className = `rounded-3xl p-5 border border-${sc.color}-500/30 bg-zinc-900`;
+                el.innerHTML = `
+                    <div class="text-xs uppercase tracking-widest text-${sc.color}-400">${sc.tier}</div>
+                    <div class="text-5xl font-mono my-3">${sc.prob}</div>
+                    <div class="text-xs text-zinc-400">Gold +1.8%, DXY -0.6%</div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function updateSentiment(slider) {
+            document.getElementById('gold-sent-val').textContent = slider.value + "%";
+        }
+
+        function saveToHistory() {
+            if (!currentAnalysis) return;
+            history.unshift({...currentAnalysis});
+            renderHistory();
+            alert("Saved to session history");
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-log');
+            container.innerHTML = '';
+            
+            history.forEach((entry, i) => {
+                const div = document.createElement('div');
+                div.className = "glass border border-zinc-800 rounded-3xl p-6 flex justify-between items-center data-row";
+                div.innerHTML = `
+                    <div>
+                        <div class="font-medium">${entry.event}</div>
+                        <div class="text-xs text-zinc-400">${entry.timestamp}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="${entry.surpriseScore > 0 ? 'text-emerald-400' : 'text-red-400'} text-2xl font-mono">${entry.surpriseScore}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function copyTelegramMessage() {
+            if (!currentAnalysis) {
+                alert("Run an analysis first");
+                return;
+            }
+            
+            const msg = `🚨 MACROX UPDATE\n\n${currentAnalysis.event}\n${currentAnalysis.surpriseTier} of expectations\n\nSurprise: ${currentAnalysis.surpriseScore}\n\nGold: Bullish bias\nDXY: Offered\n\nFull report in terminal.`;
+            
+            document.getElementById('telegram-text').textContent = msg;
+            document.getElementById('telegram-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('telegram-modal').classList.add('hidden');
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('telegram-text').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Copied to clipboard!");
+                closeModal();
+            });
+        }
+
+        function resetAll() {
+            if (confirm("Clear everything?")) {
+                history = [];
+                document.getElementById('history-log').innerHTML = '';
+                loadEventInputs();
+                switchTab(0);
+            }
+        }
+
+        // Initialize everything
+        function initializeDashboard() {
+            // Tailwind already active
+            loadEventInputs();
+            
+            // Populate geo overlay
+            const geoHTML = `
+                <div class="flex justify-between items-center py-3 border-b border-zinc-800 text-sm">
+                    <span>Middle East</span>
+                    <span class="px-4 py-1 bg-red-500/10 text-red-400 text-xs rounded-3xl">HIGH</span>
+                </div>
+                <div class="flex justify-between items-center py-3 border-b border-zinc-800 text-sm">
+                    <span>US-China</span>
+                    <span class="px-4 py-1 bg-amber-500/10 text-amber-400 text-xs rounded-3xl">MEDIUM</span>
+                </div>
+            `;
+            document.getElementById('geo-overlay').innerHTML = geoHTML;
+            
+            // Default to input tab
+            switchTab(0);
+            
+            // Demo data after load
+            setTimeout(() => {
+                console.log('%cMACROX Terminal ready. Built as single-file institutional dashboard.', 'color:#f59e0b; font-family:monospace');
+            }, 800);
+        }
+
+        // Boot
+        window.onload = initializeDashboard;
+    </script>
+</body>
+</html>
